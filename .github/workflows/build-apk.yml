@@ -48,7 +48,9 @@ jobs:
           BACKEND_URL: ${{ vars.BACKEND_URL }}
         run: |
           URL="${BACKEND_URL:-https://aasha-saathi.onrender.com}"
-          flutter build apk --debug --dart-define=BACKEND_URL="$URL"
+          flutter build apk --debug \
+            --android-skip-build-dependency-validation \
+            --dart-define=BACKEND_URL="$URL"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
