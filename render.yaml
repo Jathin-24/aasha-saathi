@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: aasha-saathi-api
+    env: python
+    region: singapore
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: ALLOWED_ORIGINS
+        value: https://aasha-saathi.vercel.app
+      - key: RATE_LIMIT_PER_MIN
+        value: 20
+      - key: LLM_PROVIDER
+        sync: false
+      - key: LLM_FALLBACK_PROVIDERS
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: MISTRAL_API_KEY
+        sync: false
+      - key: XAI_API_KEY
+        sync: false
+      - key: OLLAMA_CLOUD_API_KEY
+        sync: false
+      - key: OLLAMA_CLOUD_BASE_URL
+        sync: false
+      - key: OLLAMA_CLOUD_MODEL
+        sync: false
+      - key: GNANI_API_KEY
+        sync: false

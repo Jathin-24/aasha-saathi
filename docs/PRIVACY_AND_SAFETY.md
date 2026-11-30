@@ -1,0 +1,12 @@
+# Privacy and Safety
+
+- **Voice**: recording starts only after a clear microphone tap and stops after the bounded session. The app does not continuously record or retain the recording. If Gnani is configured, the captured audio is sent to the configured FastAPI proxy and onward to Gnani for transcription; disclose this to users and obtain consent before enabling it. Device/browser speech services may also process audio according to their own policies.
+- **Health data**: medicine names, schedules, confirmations, mood/scam/emergency event metadata, activity events and text conversation transcripts are stored locally in Hive in this prototype. Audio recordings are not persisted. If cloud LLM is enabled, the conversation text is sent to the backend and Anthropic; do not send unnecessary personal/medical details. No cloud data synchronization is implemented.
+- **Guardian access**: Guardian Mode is only a local role switch, not authentication. Anyone with access to the unlocked app can view/edit local data. Production requires identity verification, per-guardian authorization, consent, audit logging and secure synchronization.
+- **Emergency**: the prototype logs possible/confirmed events and labels all guardian notifications, calls and location sharing as simulated. It never places real calls or sends external messages. Silence is an unconfirmed concern, not consent. It is not a substitute for emergency services (112 in India).
+- **Scam detection**: deterministic keyword rules can miss novel scams and can produce false positives. “Safe-looking” never means guaranteed safe. Verify independently with the bank/service using a trusted channel.
+- **AI**: outputs can be wrong. No diagnosis or dosage advice is provided. Emergency detection is deterministic and asks for confirmation; medicine confirmation requires explicit positive wording. All LLM actions are validated against a narrow allow-list.
+- **Notifications**: local Android/iOS notifications are stored by the operating system. Browser background reminders are not guaranteed. No guardian alert is delivered externally.
+- **Retention**: local data persists until demo reset or app data is cleared. Backend logs/data retention must be configured by the operator before deployment.
+- **Demo Mode**: seeded profile and contact details are fictional placeholders. All external actions are simulated and labelled.
+- **Review required**: privacy/legal review (including India's DPDP requirements), threat modeling and native-language review before any real-user pilot.

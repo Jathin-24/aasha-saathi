@@ -1,0 +1,4 @@
+build/
+.dart_tool/
+.env
+backend/__pycache__

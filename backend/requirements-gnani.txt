@@ -1,0 +1,5 @@
+# Optional and comparatively large. Install only when enabling Gnani voice.
+# These are the official integration dependencies used by Gnani's published HF pipeline.
+gnani-vachana>=0.7.7
+transformers>=4.46
+python-multipart>=0.0.9
