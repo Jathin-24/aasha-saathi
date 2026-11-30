@@ -2,7 +2,8 @@
 *.jks
 *.keystore
 key.properties
-build/
+build/*
+!build/web/
 .dart_tool/
 .flutter-plugins*
 .packages

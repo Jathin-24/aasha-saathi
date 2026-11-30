@@ -1,0 +1,1 @@
+Aasha Saathi spiritual content assets. Only public-domain or properly licensed text/audio may be added here. The app currently uses short bundled public-domain excerpts in lib/services/spiritual.dart.
