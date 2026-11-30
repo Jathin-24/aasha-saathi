@@ -24,6 +24,25 @@ Repo: `https://github.com/Jathin-24/aasha-saathi`
 
 `.env` is git-ignored — **never commit API keys**. The cloud platform gets them as env vars.
 
+### Build the APK and web in GitHub (recommended)
+
+`.github/workflows/build.yml` builds both on every push to `main`.
+
+1. GitHub → repo → **Settings → Secrets and variables → Actions → New repository secret**
+   - Name: `BACKEND_URL`
+   - Value: your deployed backend URL, e.g. `https://aasha-saathi-api.onrender.com`
+   - If you leave this unset, both builds run in **offline Demo Mode** (still fully testable).
+2. Push a commit (or run **Actions → Build APK and Web → Run workflow**).
+3. Download from the completed run:
+   - `aasha-saathi-apk` → `app-release.apk` (share this file with testers)
+   - `aasha-saathi-web` → contents of `build/web` (upload to Vercel)
+4. For a permanent download link, push a tag:
+   ```powershell
+   git tag v1.0.0
+   git push origin v1.0.0
+   ```
+   The workflow attaches the APK to a GitHub Release automatically.
+
 ---
 
 ## 2. Deploy the backend (FastAPI) — Render
