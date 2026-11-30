@@ -1,0 +1,58 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'lib/**'
+      - 'android/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/build-apk.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Configure Android SDK
+        run: |
+          flutter config --android-sdk "$ANDROID_HOME"
+          flutter --version
+          flutter doctor -v
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x android/gradlew
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Build debug APK
+        env:
+          BACKEND_URL: ${{ vars.BACKEND_URL }}
+        run: |
+          URL="${BACKEND_URL:-https://aasha-saathi.onrender.com}"
+          flutter build apk --debug --dart-define=BACKEND_URL="$URL"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: aasha-saathi-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error

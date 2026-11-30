@@ -34,22 +34,38 @@ The Flutter `GnaniVoiceProvider` uses a server proxy so credentials are not ship
 - `POST /voice/stt` multipart fields `audio` and `language` (`te-IN`, `hi-IN`, `en-IN`).
 - `POST /voice/tts` JSON `{text, language, voice}` and receives WAV audio as base64.
 
-The backend lazily loads the official Gnani Hugging Face pipeline only when `GNANI_API_KEY` is present. Install optional dependencies:
+The backend calls Gnani's official REST API directly using `httpx`, which is already in `backend/requirements.txt`. No Hugging Face models, `transformers`, `torch`, or `gnani-vachana` install is required, so this works on Render Free without extra build steps.
+
+Set these on the backend host:
+
+```env
+GNANI_API_KEY=<your-gnani-key>
+GNANI_BASE_URL=https://api.vachana.ai
+GNANI_TTS_MODEL=timbre-v2.5
+```
+
+Then run the normal server:
 
 ```bash
 cd backend
-pip install -r requirements-gnani.txt
-export GNANI_API_KEY='your-gnani-key'
-uvicorn main:app --host 0.0.0.0 --port 8000
+pip install -r requirements.txt
+uvicorn main:app --host 0.0.0.0 --port $PORT
 ```
 
-The implementation follows Gnani's published pipeline examples for `gnani-ai/vachana`, `language_code` for STT, and REST TTS with voice, `tts_mode`, sample rate, WAV container and PCM encoding. Current official references:
+Implementation details:
 
-- https://huggingface.co/gnani-ai/gnani
+- STT: `POST {GNANI_BASE_URL}/stt/v3` with header `X-API-Key-ID`, multipart `audio_file` and form field `language_code`.
+- TTS: `POST {GNANI_BASE_URL}/api/v1/tts/inference` with header `X-API-Key-ID` and JSON `{text, voice, model, language, speed, audio_config}`; the response is a WAV file returned to the app as base64.
+- The app's voices are mapped server-side to valid Timbre v2.5 voices: `Pranav`, `Kaveri`, `Deepak` pass through; `Shubhra` maps to `Kaveri` because it is not in Gnani's voice catalog.
+
+Official references:
+
 - https://docs.gnani.ai/api/introduction/introduction
-- https://github.com/gnani-ai/API-service
+- https://docs.gnani.ai/api/STT/speech-to-text.md
+- https://docs.gnani.ai/api/TTS/tts-inference.md
+- https://docs.gnani.ai/api/TTS/available-voices.md
 
-Gnani API access, supported voices/languages, quotas and commercial terms are controlled by Gnani and may change. The user must obtain credentials and verify their entitlement. The model pipeline may require a first-run model download and additional system dependencies. If it fails or returns an error, the Flutter provider chain falls back to device STT/TTS and then Demo Voice.
+Gnani API access, supported voices/languages, quotas and commercial terms are controlled by Gnani and may change. The user must obtain credentials and verify their entitlement. If the provider fails or returns an error, the Flutter provider chain falls back to device STT/TTS and then Demo Voice.
 
 ## Device speech and browser behavior
 

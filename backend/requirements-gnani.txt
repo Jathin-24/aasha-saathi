@@ -1,5 +1,6 @@
-# Optional and comparatively large. Install only when enabling Gnani voice.
-# These are the official integration dependencies used by Gnani's published HF pipeline.
-gnani-vachana>=0.7.7
-transformers>=4.46
-python-multipart>=0.0.9
+# DEPRECATED / no longer needed.
+#
+# Gnani voice now uses the official REST API (api.vachana.ai) via httpx,
+# which is already installed by requirements.txt. Do NOT install this file
+# on Render: it pulls large ML packages (torch/transformers) that are unused.
+# Kept only for reference for older local setups.

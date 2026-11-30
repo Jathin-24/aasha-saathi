@@ -5,7 +5,7 @@ Aasha Saathi sends model requests to the FastAPI backend. The API keys belong in
 ## 1. Configure
 
 1. Copy the updated `.env.example` to a file named `.env` in the project root (same level as `pubspec.yaml`).
-2. Set `LLM_PROVIDER` to `gemini`, `openrouter`, `xai`, `ollama`, `ollama-cloud`, or `mistral`.
+2. Set `LLM_PROVIDER` to `gemini`, `openrouter`, `groq`, `xai`, `ollama`, `ollama-cloud`, or `mistral`.
 3. Add the matching key and model ID. You may configure more than one provider.
 4. Set `LLM_FALLBACK_PROVIDERS` to a comma-separated order. Providers without required credentials are skipped.
 5. Install backend dependencies and start the API:
@@ -27,6 +27,7 @@ The `/health` endpoint reports which providers are configured, without returning
 | Local Ollama | `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | Local Ollama normally needs no API key. Pull the model first with `ollama pull llama3.2:3b` or select a model you have installed. |
 | Ollama Cloud | `OLLAMA_CLOUD_API_KEY`, `OLLAMA_CLOUD_MODEL` | Cloud endpoint defaults to `https://ollama.com/v1`; account access and billing/credits depend on Ollama's current offering. |
 | OpenRouter | `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | Default is `openrouter/free`, a zero-priced router verified at runtime against OpenRouter pricing. Paid models stay blocked while `LLM_FREE_ONLY=true`. |
+| Groq | `GROQ_API_KEY`, `GROQ_MODEL` | Default is `qwen/qwen3.8-27b`. Groq's free tier is fast but rate-limited; allowlist the exact model in `LLM_FREE_ALLOWLIST` to keep `LLM_FREE_ONLY=true`. |
 | Mistral | `MISTRAL_API_KEY`, `MISTRAL_MODEL` | Use a model enabled for your Mistral API account. |
 
 ## 3. Local Ollama networking

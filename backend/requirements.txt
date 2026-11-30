@@ -1,6 +1,10 @@
 fastapi>=0.110
 uvicorn[standard]>=0.29
-httpx>=0.27
+httpx>=0.27,<1
 pydantic>=2.6
 python-multipart>=0.0.9
 python-dotenv>=1.0
+
+# Gnani Prisma STT / Timbre TTS uses the official REST API at api.vachana.ai
+# through httpx (above). No transformers, torch, or gnani-vachana install is
+# needed, so Render can build and start with this file alone.

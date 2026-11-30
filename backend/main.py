@@ -165,6 +165,13 @@ PROVIDERS = {
         "default_model": "mistral-small-latest",
     },
 
+    "groq": {
+        "base": "https://api.groq.com/openai/v1",
+        "key": "GROQ_API_KEY",
+        "model": "GROQ_MODEL",
+        "default_model": "qwen/qwen3.8-27b",
+    },
+
     "ollama-cloud": {
         "base_env": "OLLAMA_CLOUD_BASE_URL",
         "default_base": "https://ollama.com/v1",
@@ -561,11 +568,19 @@ async def chat(req: ChatReq, request: Request):
 
 # --------------------------------------------------
 # GNANI STT / TTS
-# Existing integration retained
+# Official REST API (api.vachana.ai). No local models,
+# no transformers/torch, nothing extra to install.
 # --------------------------------------------------
 
-_gnani_stt = None
-_gnani_tts = None
+_GNANI_BASE = os.getenv(
+    "GNANI_BASE_URL", "https://api.vachana.ai"
+).rstrip("/")
+
+_GNANI_TTS_MODEL = os.getenv(
+    "GNANI_TTS_MODEL", "timbre-v2.5"
+)
+
+_GNANI_TIMEOUT = httpx.Timeout(45.0)
 
 _GNANI_LANGS = {
     "te-IN", "hi-IN", "en-IN", "ta-IN",
@@ -573,49 +588,34 @@ _GNANI_LANGS = {
     "gu-IN", "pa-IN"
 }
 
+# App voice -> a voice supported by the Gnani model.
+# "Shubhra" is not in the Gnani catalog, so it maps to Kaveri.
+_GNANI_VOICE_MAP = {
+    "Pranav": "Pranav",
+    "Kaveri": "Kaveri",
+    "Deepak": "Deepak",
+    "Shubhra": "Kaveri",
+}
 
-def _gnani_pipeline(task):
 
-    global _gnani_stt, _gnani_tts
+def _gnani_key():
+    key = os.getenv("GNANI_API_KEY", "").strip()
+    if not key:
+        raise HTTPException(503, "gnani_not_configured")
+    return key
 
-    if not os.getenv("GNANI_API_KEY", "").strip():
-        raise HTTPException(
-            503,
-            "gnani_not_configured"
-        )
 
-    try:
+def _gnani_headers(json_body=False):
+    headers = {"X-API-Key-ID": _gnani_key()}
+    if json_body:
+        headers["Content-Type"] = "application/json"
+    return headers
 
-        from transformers import pipeline
 
-        if task == "stt":
-
-            if _gnani_stt is None:
-                _gnani_stt = pipeline(
-                    "automatic-speech-recognition",
-                    model="gnani-ai/vachana",
-                    trust_remote_code=True
-                )
-
-            return _gnani_stt
-
-        if _gnani_tts is None:
-            _gnani_tts = pipeline(
-                "text-to-speech",
-                model="gnani-ai/vachana",
-                trust_remote_code=True
-            )
-
-        return _gnani_tts
-
-    except HTTPException:
-        raise
-
-    except Exception as exc:
-        raise HTTPException(
-            503,
-            f"gnani_runtime_unavailable: {type(exc).__name__}"
-        )
+def _gnani_error(exc):
+    # Never let a provider error echo the key back to the client.
+    key = os.getenv("GNANI_API_KEY", "").strip()
+    return str(exc).replace(key, "[REDACTED]")[:200]
 
 
 @app.post("/voice/stt")
@@ -650,28 +650,37 @@ async def gnani_stt(
 
     def transcribe():
 
-        pipe = _gnani_pipeline("stt")
+        with httpx.Client(timeout=_GNANI_TIMEOUT) as client:
 
-        with tempfile.NamedTemporaryFile(
-            suffix=".wav"
-        ) as f:
-
-            f.write(raw)
-            f.flush()
-
-            return pipe(
-                f.name,
-                language_code=language
+            response = client.post(
+                f"{_GNANI_BASE}/stt/v3",
+                headers=_gnani_headers(),
+                files={
+                    "audio_file": (
+                        "audio.wav", raw, "audio/wav"
+                    )
+                },
+                data={"language_code": language}
             )
+
+        if response.status_code != 200:
+            raise RuntimeError(
+                f"http_{response.status_code}: "
+                f"{' '.join(response.text.split())[:160]}"
+            )
+
+        payload = response.json()
+
+        return str(
+            payload.get("transcript", "")
+        ).strip()
 
     try:
 
-        result = await asyncio.to_thread(transcribe)
+        text = await asyncio.to_thread(transcribe)
 
         return {
-            "text": str(
-                result.get("text", "")
-            ).strip(),
+            "text": text,
             "language": language
         }
 
@@ -681,7 +690,8 @@ async def gnani_stt(
     except Exception as exc:
         raise HTTPException(
             502,
-            f"gnani_stt_failed: {type(exc).__name__}"
+            f"gnani_stt_failed: {type(exc).__name__}: "
+            f"{_gnani_error(exc)}"
         )
 
 
@@ -710,34 +720,50 @@ async def gnani_tts(
     if req.language not in _GNANI_LANGS:
         raise HTTPException(422, "unsupported_language")
 
-    if req.voice not in {
-        "Pranav", "Kaveri", "Shubhra", "Deepak"
-    }:
+    if req.voice not in _GNANI_VOICE_MAP:
         raise HTTPException(422, "unsupported_voice")
 
     def synthesize():
 
-        pipe = _gnani_pipeline("tts")
+        with httpx.Client(timeout=_GNANI_TIMEOUT) as client:
 
-        return pipe(
-            req.text,
-            voice=req.voice,
-            tts_mode="rest",
-            sample_rate=22050,
-            container="wav",
-            encoding="linear_pcm"
-        )
+            response = client.post(
+                f"{_GNANI_BASE}/api/v1/tts/inference",
+                headers=_gnani_headers(json_body=True),
+                json={
+                    "text": req.text,
+                    "voice": _GNANI_VOICE_MAP[req.voice],
+                    "model": _GNANI_TTS_MODEL,
+                    "language": req.language,
+                    "speed": 1.0,
+                    "audio_config": {
+                        "sample_rate": 22050,
+                        "num_channels": 1,
+                        "sample_width": 2,
+                        "encoding": "linear_pcm",
+                        "container": "wav"
+                    }
+                }
+            )
+
+        if response.status_code != 200:
+            raise RuntimeError(
+                f"http_{response.status_code}: "
+                f"{' '.join(response.text.split())[:160]}"
+            )
+
+        audio = response.content
+
+        if len(audio) < 44 or not audio.startswith(b"RIFF"):
+            raise ValueError(
+                "provider returned invalid wav audio"
+            )
+
+        return audio
 
     try:
 
-        result = await asyncio.to_thread(synthesize)
-
-        audio = result.get("audio")
-
-        if not isinstance(audio, (bytes, bytearray)):
-            raise ValueError(
-                "provider returned non-byte audio"
-            )
+        audio = await asyncio.to_thread(synthesize)
 
         return {
             "audio_base64": base64.b64encode(
@@ -752,5 +778,6 @@ async def gnani_tts(
     except Exception as exc:
         raise HTTPException(
             502,
-            f"gnani_tts_failed: {type(exc).__name__}"
+            f"gnani_tts_failed: {type(exc).__name__}: "
+            f"{_gnani_error(exc)}"
         )

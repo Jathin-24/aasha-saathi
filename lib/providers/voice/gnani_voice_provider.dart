@@ -51,7 +51,7 @@ class GnaniVoiceProvider implements VoiceProvider {
       request.files.add(http.MultipartFile.fromBytes('audio', audio,
           filename: 'aasha_input.wav'));
       final streamed =
-          await request.send().timeout(const Duration(seconds: 45));
+          await request.send().timeout(const Duration(seconds: 60));
       final response = await http.Response.fromStream(streamed);
       if (response.statusCode != 200)
         return const SttResult(error: VoiceError.network);
@@ -92,7 +92,7 @@ class GnaniVoiceProvider implements VoiceProvider {
           body: jsonEncode(
               {'text': text, 'language': localeFor(lang), 'voice': voice}),
         )
-        .timeout(const Duration(seconds: 30));
+        .timeout(const Duration(seconds: 60));
     if (response.statusCode != 200)
       throw StateError('Gnani TTS returned ${response.statusCode}');
     final body = jsonDecode(response.body) as Map<String, dynamic>;
